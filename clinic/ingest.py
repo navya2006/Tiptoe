@@ -61,7 +61,7 @@ def load_raw(data_dir: Path) -> duckdb.DuckDBPyConnection:
 
         # The layout is read from the header line and fixed. Guessing it from the
         # data lets a single bad line abort the whole load.
-        with open(path, newline="", encoding="utf-8-sig") as handle:
+        with open(path, newline="", encoding="utf-8-sig", errors="replace") as handle:
             header = next(csv.reader(handle), [])
         missing = [c for c in required if c not in header]
         if missing:

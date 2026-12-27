@@ -1,4 +1,4 @@
-# Mini Clinical Data Platform: design
+# Tiptoe: design
 
 **Flow.** CSVs -> text tables in memory -> cleaning (every row kept or removed
 with a reason; totals must add up) -> de-identification -> leak scan -> DuckDB
@@ -24,7 +24,8 @@ patients, or if removing the diagnosis, drug or lab filter adds only 1 to 9.
 
 **Queries that together reveal one person (not coded).** The rules above compare
 one query only with its own simpler forms. Two allowed queries, sent separately,
-can still differ by one patient. We would log each researcher's queries, compare
+can still differ by one patient: on this data,
+"HbA1c above 5.7" and "above 5.8" are both answered and differ by exactly one. We would log each researcher's queries, compare
 each new patient set with earlier ones and refuse differences of 1 to 9; for
 many researchers who may collude, add calibrated noise (differential privacy)
 with a fixed total budget.

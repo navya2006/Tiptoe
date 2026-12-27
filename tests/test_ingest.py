@@ -1,7 +1,7 @@
 """Ingestion: layout checks and malformed lines."""
 import pytest
 
-from clinic import ingest
+from clinic import ingest, normalize
 from sample_data import build, write
 
 
@@ -24,3 +24,18 @@ def test_malformed_line_is_logged_not_dropped_silently(tmp_path):
 def test_missing_file_fails_clearly(tmp_path):
     with pytest.raises(ingest.IngestError, match="patients.csv"):
         ingest.load_raw(tmp_path)
+
+
+def test_empty_medications_file_does_not_crash(tmp_path):
+    tables = {**build(), "medications": []}
+    con = ingest.load_raw(write(tmp_path, tables))
+    normalize.normalize(con)
+    assert con.execute("SELECT count(*) FROM clean_medications").fetchone()[0] == 0
+
+
+def test_line_with_bad_encoding_is_logged(tmp_path):
+    write(tmp_path, build())
+    with open(tmp_path / "conditions.csv", "ab") as handle:
+        handle.write(b"p00,2010-01-01,,\xe9\r\n")
+    con = ingest.load_raw(tmp_path)
+    assert con.execute("SELECT count(*) FROM ingest_rejects").fetchone()[0] == 1

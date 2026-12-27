@@ -16,6 +16,9 @@ profiling the data, writing the code, tests and first draft of the documents.
 | Mixed line endings still crashed it | same test | retry on a normalised temporary copy |
 | "Vitamin B 12" became "vitamin b" | reading the list of drug names | do not treat 12 as a strength |
 | A test expected a count that the privacy rule rightly refused | test run | larger test data |
+| An empty medications file crashed the run | stress test | skip the insert when empty |
+| One non-UTF-8 byte crashed the run | stress test | bad lines are now logged |
+| Refusal rules miss two queries that differ by one patient | comparing query variants | documented as a limit |
 
 **What I changed or rejected:** _write this yourself as you review the code._
 

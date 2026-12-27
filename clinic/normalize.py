@@ -151,9 +151,9 @@ def _medications(con) -> None:
         "SELECT DISTINCT DESCRIPTION FROM raw_medications WHERE NOT blank(DESCRIPTION)"
     ).fetchall()
     con.execute("CREATE TABLE drug_names (description VARCHAR, generic VARCHAR)")
-    con.executemany(
-        "INSERT INTO drug_names VALUES (?, ?)", [(d, generic_name(d)) for (d,) in descriptions]
-    )
+    if descriptions:  # executemany rejects an empty list
+        con.executemany("INSERT INTO drug_names VALUES (?, ?)",
+                        [(d, generic_name(d)) for (d,) in descriptions])
     con.execute(
         f"""
         CREATE TABLE stage_medications AS

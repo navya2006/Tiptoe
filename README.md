@@ -1,4 +1,4 @@
-# Mini Clinical Data Platform
+# Tiptoe: Mini Clinical Data Platform
 
 Turns four raw clinical CSVs into a de-identified DuckDB file that can only be
 asked for patient counts.
