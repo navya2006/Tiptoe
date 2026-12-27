@@ -1,0 +1,1 @@
+"""Mini Clinical Data Platform."""
