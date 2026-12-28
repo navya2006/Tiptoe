@@ -1,5 +1,5 @@
-"""Lets the tests import run.py, clinic/ and tests/sample_data.py."""
+"""Lets the tests import run.py and clinic/."""
 import sys
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent / "tests")]
+sys.path.insert(0, str(Path(__file__).parent))

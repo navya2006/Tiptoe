@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiptoe</title>
+<style>
+  :root { --ink:#17212b; --mute:#5d6b7a; --line:#e3e8ee; --bg:#f6f7f9; --card:#fff;
+          --accent:#0f766e; --soft:#e6f4f1; --bad:#b4233c; --badsoft:#fdecef; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+         background:var(--bg); color:var(--ink); }
+  header { background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  .bar, main { max-width:1040px; margin:0 auto; padding:0 24px; }
+  .bar { display:flex; align-items:center; gap:28px; height:60px; }
+  .logo { font-weight:700; font-size:20px; letter-spacing:-.02em; }
+  .logo span { color:var(--accent); }
+  nav { display:flex; gap:4px; }
+  nav button { border:0; background:none; padding:8px 14px; border-radius:8px; font:inherit; color:var(--mute); cursor:pointer; }
+  nav button[aria-selected=true] { background:var(--soft); color:var(--accent); font-weight:600; }
+  .local { margin-left:auto; font-size:12px; color:var(--mute); }
+  main { padding-top:24px; padding-bottom:60px; }
+  section { display:none; } section.on { display:block; }
+  h2 { font-size:17px; margin:0 0 4px; } .sub { color:var(--mute); margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; margin-bottom:18px; }
+  .hero { display:grid; grid-template-columns:240px 1fr; gap:28px; align-items:center; }
+  .big { font-size:96px; font-weight:750; line-height:1; color:var(--accent); letter-spacing:-.04em; }
+  .big small { display:block; font-size:15px; font-weight:500; color:var(--mute); letter-spacing:0; margin-top:6px; }
+  .question { font-size:20px; line-height:1.4; margin:0; }
+  .step { display:grid; grid-template-columns:320px 1fr 70px; gap:14px; align-items:center; padding:7px 0; }
+  .track { background:var(--bg); border-radius:6px; height:18px; overflow:hidden; }
+  .fill { background:var(--accent); height:100%; border-radius:6px; transition:width .9s ease; width:0; }
+  .num { text-align:right; font-weight:650; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--mute); font-weight:600; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; background:var(--soft); color:var(--accent); }
+  .tag.removed, .tag.no { background:var(--badsoft); color:var(--bad); }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  label { display:block; font-size:12px; font-weight:600; color:var(--mute); }
+  input, select { width:100%; margin-top:4px; padding:9px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
+  input[type=checkbox] { width:auto; margin-right:8px; }
+  .btn { border:0; background:var(--accent); color:#fff; padding:10px 18px; border-radius:9px; font:inherit; font-weight:600; cursor:pointer; }
+  .btn.ghost { background:var(--soft); color:var(--accent); }
+  .actions { display:flex; gap:10px; margin-top:16px; align-items:center; flex-wrap:wrap; }
+  #result { margin-top:18px; padding:20px; border-radius:12px; background:var(--soft); display:none; }
+  #result.refused { background:var(--badsoft); color:var(--bad); }
+  #result b { font-size:40px; color:var(--accent); margin-right:8px; }
+  .case { display:grid; grid-template-columns:1fr 1fr 90px; gap:16px; padding:13px 0; border-bottom:1px solid var(--line); animation:in .35s ease both; }
+  .case strong { display:block; } .case span { color:var(--mute); font-size:13px; }
+  @keyframes in { from { opacity:0; transform:translateY(6px); } }
+  code { font:13px ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .error { color:var(--bad); }
+  @media (max-width:760px) { .hero,.grid,.step,.case { grid-template-columns:1fr; } .local { display:none; } }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="logo">Tip<span>toe</span></div>
+  <nav id="tabs">
+    <button data-tab="answer" aria-selected="true">Answer</button>
+    <button data-tab="ask">Ask</button>
+    <button data-tab="break">Break it</button>
+    <button data-tab="cleaning">Cleaning</button>
+    <button data-tab="privacy">Privacy</button>
+  </nav>
+  <div class="local">Runs on this computer only</div>
+</div></header>
+<main>
+  <section id="answer" class="on">
+    <div class="card hero">
+      <div class="big"><span id="headline">…</span><small>patients</small></div>
+      <p class="question">How many patients aged 18 or over when they started metformin, with type 2
+        diabetes, had at least one HbA1c above 5.7% after their first metformin date?</p>
+    </div>
+    <div class="card"><h2>How the number is reached</h2>
+      <p class="sub">A step is hidden whenever showing it would expose fewer than 10 patients.</p>
+      <div id="funnel"></div></div>
+    <div class="card"><h2>How fragile is it?</h2>
+      <p class="sub">The same question with one rule changed at a time.</p>
+      <table><tbody id="sensitivity"></tbody></table></div>
+  </section>
+
+  <section id="ask"><div class="card">
+    <h2>Count patients</h2>
+    <p class="sub">Counts only. Anything that would describe fewer than 10 patients is refused.</p>
+    <form id="form">
+      <div class="grid">
+        <label>Diagnosis (SNOMED)<input id="diagnosis" list="diagnoses" placeholder="any"></label>
+        <label>Drug (generic name)<input id="drug" list="drugs" placeholder="any"></label>
+        <label>Lab test (LOINC)<input id="lab" list="labs" placeholder="any"></label>
+        <label>Lab comparison<select id="op"><option value="">any result</option><option>&gt;</option><option>&gt;=</option><option>&lt;</option><option>&lt;=</option></select></label>
+        <label>Lab value<input id="value" type="number" step="0.1"></label>
+        <label>Age at first dose<select id="age"><option value="">any</option><option value="18">18 or over</option><option value="40">40 or over</option><option value="65">65 or over</option></select></label>
+      </div>
+      <div class="actions">
+        <label><input id="after" type="checkbox">Lab taken after the first dose of the drug</label>
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit">Count</button>
+        <button class="btn ghost" type="button" id="preset">Fill in the research question</button>
+        <button class="btn ghost" type="reset">Clear</button>
+      </div>
+    </form>
+    <div id="result" role="status"></div>
+    <datalist id="diagnoses"></datalist><datalist id="drugs"></datalist><datalist id="labs"></datalist>
+  </div></section>
+
+  <section id="break"><div class="card">
+    <h2>Break it</h2>
+    <p class="sub">Runs the real pipeline on a made-up folder with bad input in it, then reads back what happened.</p>
+    <button class="btn" id="run">Run the bad inputs</button>
+    <span id="score" style="margin-left:14px;font-weight:600"></span>
+    <div id="cases" style="margin-top:14px"></div>
+  </div></section>
+
+  <section id="cleaning">
+    <div class="card"><h2>Every row is accounted for</h2>
+      <p class="sub">Read = kept + removed for each file, or the run fails.</p>
+      <table><thead><tr><th>File</th><th class="n">Read</th><th class="n">Kept</th><th class="n">Removed</th><th class="n">Malformed lines</th></tr></thead><tbody id="files"></tbody></table></div>
+    <div class="card"><h2>Rules and rows affected</h2>
+      <table><thead><tr><th>Rule</th><th>File</th><th>Action</th><th class="n">Rows</th></tr></thead><tbody id="rules"></tbody></table></div>
+  </section>
+
+  <section id="privacy">
+    <div class="card"><h2>One made-up patient, before and after</h2>
+      <p class="sub">IDs are keyed hashes, so one patient's records stay linked. Each patient's dates move by one offset.</p>
+      <table><thead><tr><th>Field</th><th>In the raw file</th><th>Published</th></tr></thead><tbody id="example"></tbody></table></div>
+    <div class="card"><h2>The only columns that exist in the clean database</h2>
+      <p class="sub">The run publishes nothing if an original name, address or ID number is found in it.</p>
+      <table><tbody id="schema"></tbody></table></div>
+  </section>
+  <p id="error" class="error"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US");
+// Text is always set with textContent, never as HTML.
+const el = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+const row = (parent, cells) => {
+  const tr = parent.appendChild(el("tr"));
+  cells.forEach(c => tr.appendChild(c instanceof Node ? c : el("td", c)));
+};
+const num = n => el("td", fmt(n), "n");
+const tagCell = (text, cls) => { const td = el("td"); td.appendChild(el("span", text, "tag " + cls)); return td; };
+const RULES = {
+  exact_duplicate: "Identical row removed", blank_stop_means_ongoing: "Blank STOP kept as ongoing",
+  drug_name_made_generic: "Drug description reduced to generic ingredients",
+  kept_dated_after_death: "Dated after death, kept",
+  same_patient_day_drug_kept: "Same patient, day and drug but other fields differ, kept",
+  stop_before_start_cleared: "STOP before START cleared",
+  time_dropped_written_date_kept: "Timestamp cut to the date as written",
+  same_test_same_time_kept: "Same test and time but other fields differ, kept",
+  unit_label_converted: "Unit label converted to one unit per test",
+  wrong_unit_label_fixed: "Wrong unit label fixed (g/L holding g/dL values)",
+  rare_free_text_cleared: "Rare free text withheld (images, waveforms)",
+};
+
+document.querySelectorAll("#tabs button").forEach(button => button.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b === button));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === button.dataset.tab));
+  window.scrollTo(0, 0);
+});
+
+async function load() {
+  const response = await fetch("/api/overview");
+  if (!response.ok) throw new Error("overview " + response.status);
+  const data = await response.json();
+
+  const last = data.funnel[data.funnel.length - 1].patients;
+  $("headline").textContent = last === null ? "hidden" : fmt(last);
+  const top = data.funnel[0].patients || Math.max(1, ...data.funnel.map(s => s.patients || 0));
+  data.funnel.forEach(step => {
+    const line = $("funnel").appendChild(el("div", undefined, "step"));
+    line.appendChild(el("div", step.step));
+    const fill = line.appendChild(el("div", undefined, "track")).appendChild(el("div", undefined, "fill"));
+    line.appendChild(el("div", step.patients === null ? "hidden" : fmt(step.patients), "num"));
+    setTimeout(() => fill.style.width = (step.patients === null ? 0 : 100 * step.patients / top) + "%", 80);
+  });
+  data.sensitivity.forEach(([rule, effect]) => row($("sensitivity"),
+    [rule[0].toUpperCase() + rule.slice(1), tagCell(effect, effect === "same patients" ? "" : "no")]));
+  for (const [name, t] of Object.entries(data.files))
+    row($("files"), [name + ".csv", num(t.read), num(t.kept), num(t.removed), num(t.malformed)]);
+  data.rules.forEach(r => row($("rules"),
+    [RULES[r.rule] || r.rule.replaceAll("_", " "), r.file, tagCell(r.action, r.action), num(r.rows)]));
+  data.privacy_example.forEach(e => {
+    const after = el("td"); after.appendChild(el("code", e.after));
+    row($("example"), [e.field, e.before, after]);
+  });
+  for (const [table, columns] of Object.entries(data.tables)) {
+    const cell = el("td"); cell.appendChild(el("code", columns.join(", ")));
+    row($("schema"), [table, cell]);
+  }
+  const fill = (id, items) => items.forEach(([value, label]) => {
+    const option = $(id).appendChild(el("option")); option.value = value; option.label = label;
+  });
+  fill("diagnoses", data.options.diagnoses.map(d => [d.code, d.name]));
+  fill("labs", data.options.labs.map(d => [d.code, d.name]));
+  fill("drugs", data.options.drugs.map(d => [d, d]));
+}
+
+$("preset").onclick = () => {
+  $("diagnosis").value = "44054006"; $("drug").value = "metformin"; $("lab").value = "4548-4";
+  $("op").value = ">"; $("value").value = "5.7"; $("age").value = "18"; $("after").checked = true;
+};
+$("form").onreset = () => { $("result").style.display = "none"; };
+$("form").onsubmit = async event => {
+  event.preventDefault();
+  const body = {};
+  for (const id of ["diagnosis", "drug", "lab", "op"]) if ($(id).value.trim()) body[id] = $(id).value.trim();
+  if ($("value").value !== "") body.value = Number($("value").value);
+  if ($("age").value) body.min_age_at_first_drug = Number($("age").value);
+  if ($("after").checked) body.after_first_drug = true;
+  const response = await fetch("/count", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+  const reply = await response.json().catch(() => ({}));
+  const box = $("result");
+  box.replaceChildren(); box.style.display = "block";
+  box.className = response.ok ? "" : "refused";
+  if (response.ok) { box.appendChild(el("b", fmt(reply.patients))); box.appendChild(el("span", "patients match")); }
+  else box.textContent = typeof reply.detail === "string" ? reply.detail[0].toUpperCase() + reply.detail.slice(1) : "That query is not valid.";
+};
+
+$("run").onclick = async () => {
+  $("run").disabled = true; $("cases").replaceChildren(); $("score").textContent = "Running…";
+  try {
+    const cases = await (await fetch("/api/bad-inputs", { method:"POST" })).json();
+    cases.forEach((c, i) => {
+      const line = $("cases").appendChild(el("div", undefined, "case"));
+      line.style.animationDelay = (i * 0.12) + "s";
+      for (const [title, detail] of [[c.title, c.input], [c.response, ""]]) {
+        const cell = line.appendChild(el("div"));
+        cell.appendChild(el("strong", title)); if (detail) cell.appendChild(el("span", detail));
+      }
+      line.appendChild(el("div")).appendChild(el("span", c.passed ? "handled" : "FAILED", "tag " + (c.passed ? "" : "no")));
+    });
+    $("score").textContent = cases.filter(c => c.passed).length + " of " + cases.length + " handled as intended";
+  } catch (e) { $("score").textContent = "Could not run the cases."; }
+  $("run").disabled = false;
+};
+
+load().catch(() => { $("error").textContent = "Could not load results. Is the pipeline output there?"; });
+</script>
+</body>
+</html>

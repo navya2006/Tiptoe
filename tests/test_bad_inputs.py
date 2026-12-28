@@ -4,8 +4,8 @@ import csv
 import pytest
 
 import run
-from clinic import privacy, query
-from sample_data import QUALIFYING, build, with_bad_rows, write
+from clinic import badinputs, privacy, query
+from clinic.sample_data import QUALIFYING, build, with_bad_rows, write
 
 
 def pipeline(tmp_path, tables, *extra):
@@ -91,3 +91,20 @@ def test_same_key_gives_same_ids():
     key = b"k" * 32
     assert privacy.token(key, "patient", "p00") == privacy.token(key, "patient", "p00")
     assert privacy.token(key, "patient", "p00") != privacy.token(b"j" * 32, "patient", "p00")
+
+
+def test_every_demo_case_behaves_as_intended():
+    cases = badinputs.run_all()
+    assert len(cases) == 9
+    assert [c["title"] for c in cases if not c["passed"]] == []
+
+
+def test_unexpected_errors_never_print_input_values(tmp_path, capsys, monkeypatch):
+    def explode(con):
+        raise RuntimeError("Testfirst7 999-00-0007")
+
+    monkeypatch.setattr(run.normalize, "normalize", explode)
+    code, _ = pipeline(tmp_path, build())
+    printed = capsys.readouterr()
+    assert code == 1
+    assert "Testfirst7" not in printed.out + printed.err

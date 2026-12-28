@@ -1,14 +1,13 @@
-# Demo video, about 3 minutes
+# Demo, about 2 minutes
 
-Before recording: activate the venv, make the terminal font large, and keep the
-raw CSVs off screen.
+    python dashboard.py --data coherent-clinical-data-csv
 
-| Time | Run | Say |
+| Tab | Show | Say |
 |---|---|---|
-| 0:00 | (README title) | Tiptoe turns four raw clinical files into a private dataset that only answers with counts. |
-| 0:20 | `python run.py --data coherent-clinical-data-csv` | One command: load, clean, de-identify. Every removed row is logged and totals must add up. |
-| 0:50 | (scroll the rules) | 1,249 duplicates removed. 12,773 globulin results had a wrong unit label. ECG images are not published. |
-| 1:20 | (last lines) | The answer is 66. The report shows which rules would change it. |
-| 1:40 | `python scripts/crosscheck.py coherent-clinical-data-csv` | A second calculation sharing no code with the pipeline: also 66. |
-| 2:00 | `python demo.py` | Wrong units, an impossible date, an unknown patient, a query aimed at one person, a name hidden in a drug description. |
-| 2:40 | (docs/DESIGN.md) | The limit: two allowed queries can still differ by one person. Here is how I would stop that. |
+| (terminal) | the one command and its output | One command loads, cleans, de-identifies and answers. |
+| Answer | 66, the funnel, the fragility table | 66 patients. Two rules would change it: same-day results and counting 5.7 itself. |
+| Ask | fill in the research question, Count | Counts only, never records. |
+| Ask | change the lab value to 7 | The answer would describe fewer than 10 patients, so it is refused. |
+| Break it | Run the bad inputs | Nine bad inputs, run live through the real pipeline. |
+| Cleaning | row totals and rules | Every row is kept or removed with a reason. |
+| Privacy | before and after, column list | Names and ID numbers never reach the clean database. |

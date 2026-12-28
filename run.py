@@ -15,6 +15,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="secret for made-up IDs; created if missing")
     parser.add_argument("--no-date-shift", action="store_true",
                         help="only to check that shifting does not change the answer")
+    parser.add_argument("--debug", action="store_true",
+                        help="show full tracebacks (they may quote raw rows)")
     args = parser.parse_args(argv)
 
     try:
@@ -23,6 +25,12 @@ def main(argv: list[str] | None = None) -> int:
         privacy.publish(con, args.out, privacy.load_key(args.key), shift=not args.no_date_shift)
     except (ingest.IngestError, privacy.LeakError) as error:
         print(f"stopped: {error}", file=sys.stderr)
+        return 1
+    except Exception as error:  # a library message could quote a raw row
+        if args.debug:
+            raise
+        print(f"stopped: unexpected {type(error).__name__} (--debug shows details)",
+              file=sys.stderr)
         return 1
 
     summary = json.loads((args.out / "summary.json").read_text(encoding="utf-8"))

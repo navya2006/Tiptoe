@@ -14,9 +14,9 @@ IDENTIFIER_COLUMNS = [
 ]
 OPTIONAL_COLUMNS = {
     "patients": ["DEATHDATE", "GENDER", "CITY", "ZIP", *IDENTIFIER_COLUMNS],
-    "conditions": ["STOP"],
+    "conditions": ["STOP", "DESCRIPTION"],
     "medications": ["STOP"],
-    "observations": [],
+    "observations": ["DESCRIPTION"],
 }
 
 # The research question

@@ -142,7 +142,8 @@ def _conditions(con) -> None:
         """
     )
     _split(con, "conditions",
-           "trim(PATIENT) AS pid, trim(CODE) AS code, born, died, day_, stop_day, raw_stop")
+           "trim(PATIENT) AS pid, trim(CODE) AS code, trim(DESCRIPTION) AS description, "
+           "born, died, day_, stop_day, raw_stop")
     _clean_stop(con, "conditions")
 
 
@@ -237,8 +238,8 @@ def _observations(con) -> None:
         """
     )
     _split(con, "observations",
-           "trim(PATIENT) AS pid, trim(CODE) AS code, born, died, day_, "
-           "converted AS value_num, "
+           "trim(PATIENT) AS pid, trim(CODE) AS code, trim(DESCRIPTION) AS description, "
+           "born, died, day_, converted AS value_num, "
            "CASE WHEN number IS NULL THEN trim(VALUE) END AS value_text, "
            "CASE WHEN number IS NOT NULL THEN nullif(unit_out, '') END AS unit, "
            "unit_in, relabelled, DATE AS written")

@@ -119,3 +119,54 @@ RESEARCH_QUESTION = Cohort(
 
 def research_question(out_dir: Path) -> int:
     return count(out_dir, RESEARCH_QUESTION)
+
+
+def funnel(out_dir: Path) -> list[dict]:
+    """How the research answer narrows down, step by step.
+
+    A step is hidden (patients = None) if its count is refused, or if it differs
+    from the last step shown by 1 to 9, because subtracting would expose them.
+    """
+    diabetes = Cohort(diagnosis=DIABETES_SNOMED)
+    treated = replace(diabetes, drug=METFORMIN)
+    steps = [
+        ("All patients", None),
+        ("with type 2 diabetes", diabetes),
+        ("and prescribed metformin", treated),
+        (f"aged {ADULT_AGE} or over at the first dose",
+         replace(treated, min_age_at_first_drug=ADULT_AGE)),
+        (f"with an HbA1c above {HBA1C_ABOVE}% on a later day", RESEARCH_QUESTION),
+    ]
+    shown, result = None, []
+    for label, cohort in steps:
+        try:
+            if cohort is None:
+                with duckdb.connect(str(Path(out_dir) / "clean.duckdb"), read_only=True) as con:
+                    number = con.execute("SELECT count(*) FROM patients").fetchone()[0]
+                if number < MIN_COUNT:
+                    raise Refused(REFUSAL)
+            else:
+                number = count(out_dir, cohort)
+            if shown is not None and 0 < abs(shown - number) < MIN_COUNT:
+                raise Refused(REFUSAL)
+            shown = number
+        except Refused:
+            number = None
+        result.append({"step": label, "patients": number})
+    return result
+
+
+def options(out_dir: Path) -> dict:
+    """Codes and drugs that enough patients have, for filling in a query."""
+    with duckdb.connect(str(Path(out_dir) / "clean.duckdb"), read_only=True) as con:
+        def codes(kind):
+            sql = "SELECT code, name FROM codes WHERE kind = ? ORDER BY name, code"
+            return [{"code": c, "name": n} for c, n in con.execute(sql, [kind]).fetchall()]
+
+        drugs = con.execute(
+            "SELECT drug FROM (SELECT patient_id, "
+            "unnest(string_split(generic_name, ' / ')) AS drug FROM medications) "
+            f"GROUP BY drug HAVING count(DISTINCT patient_id) >= {MIN_COUNT} ORDER BY drug"
+        ).fetchall()
+        return {"diagnoses": codes("diagnosis"), "labs": codes("lab"),
+                "drugs": [d for (d,) in drugs]}

@@ -2,7 +2,7 @@
 import pytest
 
 from clinic import ingest, normalize
-from sample_data import build, write
+from clinic.sample_data import build, write
 
 
 def test_loads_every_row(tmp_path):

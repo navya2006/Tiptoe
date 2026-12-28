@@ -105,6 +105,19 @@ PUBLISHED = {
         JOIN people p USING (pid)
         LEFT JOIN common k ON k.code = o.code AND k.value_text = o.value_text
         ORDER BY p.patient_id, obs_date, o.code, o.value_num""",
+    # What each code means, kept only where enough patients share the wording.
+    "codes": f"""
+        WITH named AS (
+            SELECT 'diagnosis' AS kind, code, description AS name, count(DISTINCT pid) AS n
+            FROM clean_conditions WHERE description IS NOT NULL GROUP BY ALL
+            UNION ALL
+            SELECT 'lab', code, description, count(DISTINCT pid)
+            FROM clean_observations
+            WHERE description IS NOT NULL AND value_num IS NOT NULL GROUP BY ALL
+        )
+        SELECT kind, code, name FROM named WHERE n >= {MIN_COUNT}
+        QUALIFY row_number() OVER (PARTITION BY kind, code ORDER BY n DESC, name) = 1
+        ORDER BY kind, name, code""",
 }
 TOKEN_COLUMNS = {
     "patient_id", "name_token", "address_token", "ssn_token", "drivers_token", "passport_token",

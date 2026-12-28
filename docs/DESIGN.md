@@ -2,7 +2,7 @@
 
 **Flow.** CSVs -> text tables in memory -> cleaning (every row kept or removed
 with a reason; totals must add up) -> de-identification -> leak scan -> DuckDB
-file -> count-only API. DuckDB: 1.9 million rows in seconds, no server.
+file -> count-only API and local dashboard. DuckDB: 1.9 million rows, no server.
 
 **Cleaning choices**
 - Dates are the calendar date as written; no time-zone conversion.
@@ -24,16 +24,16 @@ patients, or if removing the diagnosis, drug or lab filter adds only 1 to 9.
 
 **Queries that together reveal one person (not coded).** The rules above compare
 one query only with its own simpler forms. Two allowed queries, sent separately,
-can still differ by one patient: on this data,
-"HbA1c above 5.7" and "above 5.8" are both answered and differ by exactly one. We would log each researcher's queries, compare
-each new patient set with earlier ones and refuse differences of 1 to 9; for
-many researchers who may collude, add calibrated noise (differential privacy)
-with a fixed total budget.
+can still differ by one patient: on this data, the research question with HbA1c
+above 5.7 and above 5.8 is answered both times and differs by exactly one. We
+would log each researcher's queries, compare each new patient set with earlier
+ones and refuse differences of 1 to 9; for researchers who may collude, add
+calibrated noise (differential privacy) with a fixed total budget.
 
 **Own feature.** The sensitivity report re-asks the question with one rule
 changed. The idea came from the brief's warning to "look closely": a cleaning
-choice is only important if it moves the answer. Counting a same-day HbA1c
-does; converting times to IST does not, on this data.
+choice only matters if it moves the answer. Counting a same-day HbA1c does;
+converting times to IST does not, on this data.
 
 **Limits.** A person with the key and the source files can re-identify. Shifted
 dates make calendar-year questions approximate. Brand-only drug names come from
@@ -42,12 +42,13 @@ exercise it. Raw data is held in memory, and the operating system may swap it.
 An unclosed quote in a CSV can swallow the lines after it. A file with mixed
 line endings is re-read from a temporary copy that is deleted at once.
 
-**Left out, and why.** API authentication and rate limits (the API listens only
-on this machine), the query log described above (the brief asks for it in
-writing), and a user interface (not scored).
+**Left out, and why.** Logins and rate limits (the dashboard and API listen only
+on this machine) and the query log described above (the brief asks for it in
+writing).
 
-**AI log.** Claude wrote the plan, code, tests and this draft. It got wrong:
-converting globulin by its unit label (caught by checking value ranges);
+**AI log.** Claude wrote the plan, code, tests, dashboard and documents. It got
+wrong: converting globulin by its unit label (caught by checking value ranges);
 treating text results as harmless when some are ECG images (caught by reading
 values); a loader that one malformed line could crash (caught by a test).
-I changed or rejected: _fill in_. Full log: AI_LOG.md.
+Changed: Claude had left out a user interface as not scored; I asked for a live
+dashboard. Full log: AI_LOG.md.

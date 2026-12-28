@@ -1,9 +1,7 @@
 # AI log
 
-Add your own entries. Record only what really happened.
-
 **Used AI (Claude) for:** reading the brief, proposing the design and plan,
-profiling the data, writing the code, tests and first draft of the documents.
+profiling the data, writing the code, tests, dashboard and documents.
 
 **What the AI got wrong, and how it was caught**
 
@@ -19,8 +17,11 @@ profiling the data, writing the code, tests and first draft of the documents.
 | An empty medications file crashed the run | stress test | skip the insert when empty |
 | One non-UTF-8 byte crashed the run | stress test | bad lines are now logged |
 | Refusal rules miss two queries that differ by one patient | comparing query variants | documented as a limit |
+| A draft said removing any one filter is checked; only diagnosis, drug and lab are | re-reading the code | wording corrected |
+| No test failed if a same-day HbA1c was wrongly counted | breaking the rule on purpose | added a test |
 
-**What I changed or rejected:** _write this yourself as you review the code._
+**What I changed or rejected:** Claude had left out a user interface as not
+scored; I asked for a live dashboard.
 
 **Ideas that came from the AI:** pipeline shape, ages before date shifting,
 the sensitivity report.
